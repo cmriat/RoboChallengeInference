@@ -32,7 +32,7 @@ class DummyPolicy:
     """Pi05 Policy for Franka"""
 
     # 配置常量
-    HORIZON = 10
+    HORIZON = 30
     NUM_STEPS = 40  # 去噪步数
     ACTION_DIM = 8  # Franka: 7关节 + 1夹爪
 
@@ -49,7 +49,7 @@ class DummyPolicy:
     NORM_STATS_PATH = "/pfs/pfs-uaDOJM/home/maozan/code/Pi/assets/pi05_robochallenge/franka/press_three_button/norm_stats.json"
 
     # 默认任务描述
-    DEFAULT_PROMPT = "Robot manipulation task"
+    DEFAULT_PROMPT = "press three buttons"
 
     def __init__(self, checkpoint_path: str):
         self.device = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
@@ -145,7 +145,7 @@ class DummyPolicy:
         与官方 pi.data._normalize_array 保持一致，包含维度裁剪逻辑
         """
         state = np.asarray(state, dtype=np.float64)
-        # 维度裁剪：只取与 state 维度匹配的部分（官方实现）
+        # 维度裁剪：只取与 state 维度匹配的部分
         q01 = self.norm_stats["state"]["q01"][..., :state.shape[-1]]
         q99 = self.norm_stats["state"]["q99"][..., :state.shape[-1]]
         # 归一化公式: (x - q01) / (q99 - q01 + eps) * 2 - 1
@@ -179,20 +179,26 @@ class DummyPolicy:
         return abs_actions
 
     def preprocess_images(self, images_dict: dict) -> tuple[dict, dict]:
-        """处理图像: bytes -> tensor"""
+        """处理图像: bytes -> tensor
+
+        与训练时 Observation.from_dict() 保持一致:
+        uint8 (0-255) -> float32 [-1, 1]
+        公式: image.float() / 255.0 * 2.0 - 1.0
+        """
         images = {}
         image_masks = {}
 
         for rc_key, pi_key in self.CAMERA_MAP.items():
             if rc_key in images_dict and images_dict[rc_key] is not None:
                 img = self.decode_image(images_dict[rc_key])
-                # HWC uint8 -> CHW uint8 tensor -> (1, C, H, W)
-                img_tensor = torch.from_numpy(img).permute(2, 0, 1).to(self.device)  # (C, H, W)
+                # HWC uint8 -> CHW float32 [-1, 1] tensor -> (1, C, H, W)
+                img_tensor = torch.from_numpy(img).permute(2, 0, 1).to(self.device)  # (C, H, W) uint8
+                img_tensor = img_tensor.to(torch.float32) / 255.0 * 2.0 - 1.0  # 归一化到 [-1, 1]
                 images[pi_key] = img_tensor.unsqueeze(0)  # (1, C, H, W)
                 image_masks[pi_key] = torch.ones(1, dtype=torch.bool, device=self.device)
             else:
-                # 缺失的图像用零填充
-                images[pi_key] = torch.zeros(1, 3, 224, 224, dtype=torch.uint8, device=self.device)
+                # 缺失的图像用零填充 (float32, 被 mask 屏蔽)
+                images[pi_key] = torch.zeros(1, 3, 224, 224, dtype=torch.float32, device=self.device)
                 image_masks[pi_key] = torch.zeros(1, dtype=torch.bool, device=self.device)
 
         return images, image_masks
@@ -313,4 +319,4 @@ def main():
 
 if __name__ == '__main__':
     main()
-    # python3 demo.py --user_token YOUR_USER_TOKEN --run_id YOUR_RUN_ID --checkpoint /path/to/your/checkpoint
+    # python3 demo.py --user_token 9add74e8dfcc9717906cd61ae117ab12 --run_id YOUR_RUN_ID --checkpoint /path/to/your/checkpoint

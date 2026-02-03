@@ -325,8 +325,8 @@ class MockRCRobotFranka(MockRCRobot):
         self.frame_right = None
         self.frame_high = None
         self.filler_thread = Thread(target=self.filler, daemon=True)
-        self.fill()
-
+        self.fill()  # 初始化第一帧
+        self.filler_thread.start()  # 启动后台播放
 
     def fill(self):
         state = next(self.states)

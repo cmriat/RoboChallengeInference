@@ -11,4 +11,4 @@ REALSENSE_DEVICE_IDS = None
 # RECORD_DATA_DIR = '../20250919/shred_scrap_paper/data/episode_000775'
 
 ROBOT_TAG = 'franka'
-RECORD_DATA_DIR = '../20250919/press_three_buttons/data/episode_FFFFFF'
+RECORD_DATA_DIR = './20250919/press_three_buttons/data/episode_FFFFFF'

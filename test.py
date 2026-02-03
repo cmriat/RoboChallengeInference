@@ -54,7 +54,7 @@ def main():
     
     image_size = [224, 224]
     image_type = ["high", "left_hand", "right_hand"]
-    action_type = "joint"
+    action_type = "leftjoint"  # Franka 单臂机器人需要 "left" 前缀
     duration = 0.05
 
     client = InterfaceClient(DEFAULT_USER_ID,mock=True)

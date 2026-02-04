@@ -24,8 +24,8 @@
 |------|---------|
 | `demo.py` | 实现完整的 Pi05 推理逻辑（原版仅框架代码） |
 | `offline_test.py` | 新增：离线评估脚本 |
-| `ADAPTER_GUIDE.md` | 新增：适配指南文档 |
-| `pyproject.toml` | 新增：项目配置 |
+| `USER_GUIDE.md` | 新增：用户指南（本文档） |
+| `pixi.toml` | 新增：Pixi 项目配置 |
 | `mock_server/mock_rc_robot.py` | 修复 Franka gripper 处理 |
 
 ### 1.2 工作流程总览

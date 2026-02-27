@@ -51,9 +51,15 @@ class DummyPolicy:
     # 默认任务描述
     DEFAULT_PROMPT = "press three buttons"
 
-    def __init__(self, checkpoint_path: str):
+    def __init__(self, checkpoint_path: str, num_actions_to_send: int = 30):
         self.device = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
         print(f"Using device: {self.device}")
+
+        # 配置输出步数
+        self.num_actions_to_send = num_actions_to_send
+        print(f"Action chunk output steps: {num_actions_to_send}")
+
+        self.call_count = 0
 
         # 1. 创建模型配置
         self.config = self._create_config()
@@ -271,13 +277,18 @@ class DummyPolicy:
 
         # 5. 后处理
         # 取前 8 维 (Franka 的实际动作维度)
-        actions = pred_actions[0, :, :self.ACTION_DIM].cpu().numpy()
+        raw_actions = pred_actions[0, :, :self.ACTION_DIM].cpu().numpy()
 
         # 反归一化
-        actions = self.unnormalize_actions(actions)
+        actions = self.unnormalize_actions(raw_actions)
 
         # Delta -> Absolute
         actions = self.delta_to_absolute(actions, original_state)
+
+        # Receding Horizon 策略：只发送前 N 步以追求精度
+        # 可通过构造参数覆盖，默认为10步
+        num_actions_to_send = getattr(self, 'num_actions_to_send', 10)
+        actions = actions[:num_actions_to_send]
 
         return actions.tolist()
 
@@ -299,7 +310,7 @@ def main():
     parser.add_argument('--user_token', type=str, required=True, help='User token')
     # e4c1db48-4859-41df-9ad2-2140ab49e440
     parser.add_argument('--run_id', type=str, required=True, help='Run ID. Get it from the detail page of your submission')
-    # /pfs/pfs-uaDOJM/home/maozan/code/data/checkpoints/rc_f_step65000
+    # /pfs/pfs-uaDOJM/home/maozan/code/data/checkpoints/press_step4w
     parser.add_argument('--checkpoint', type=str, required=True, help='Checkpoint path')
 
     args = parser.parse_args()

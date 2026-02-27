@@ -14,6 +14,7 @@ DEFAULT_USER_ID = "test_user"
 DEFAULT_JOBS = ["test_job"]
 DEFAULT_ROBOT_ID = "test_robot"
 
+
 def process_job(client, gpu_client, job_id, robot_id, image_size, image_type, action_type, duration, max_wait=600):
     try:
         start_time = time.time()
@@ -34,8 +35,6 @@ def process_job(client, gpu_client, job_id, robot_id, image_size, image_type, ac
             logging.info("get_robot_state time: %.2f", time.time() - state['timestamp'])
             result = gpu_client.infer(state)
             logging.info(f"Inference result: {result}")
-            # If you are unsure about the structure of the action (for example, its shape), you can refer to the `action` field of the `get_status` response.
-            # For more information, please refer to the README.md file https://github.com/RoboChallenge/RoboChallengeInference?tab=readme-ov-file#robot-specific-notes.
             client.post_actions(result, duration, action_type)
             if time.time() - start_time > max_wait:
                 logging.warning(f"Job {job_id} exceeded max wait time.")
@@ -46,20 +45,21 @@ def process_job(client, gpu_client, job_id, robot_id, image_size, image_type, ac
     finally:
         client.end_motion()
 
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--checkpoint', type=str, required=True, help='Checkpoint path')
-    
+
     args = parser.parse_args()
-    
+
     image_size = [224, 224]
     image_type = ["high", "left_hand", "right_hand"]
     action_type = "leftjoint"  # Franka 单臂机器人需要 "left" 前缀
     duration = 0.05
 
-    client = InterfaceClient(DEFAULT_USER_ID,mock=True)
+    client = InterfaceClient(DEFAULT_USER_ID, mock=True)
     client.update_job_info(DEFAULT_JOBS[0], DEFAULT_ROBOT_ID)
-    
+
     policy = DummyPolicy(args.checkpoint)
     gpu_client = GPUClient(policy)
 
@@ -76,8 +76,10 @@ def main():
             except Exception as e:
                 logging.error(f"Error processing job {job_id}: {e}")
                 jobs.remove(job_id)
+
     logging.info("All jobs processed.")
     return True
+
 
 if __name__ == "__main__":
     main()

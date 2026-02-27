@@ -115,6 +115,14 @@ class InterfaceClient:
         response = self._get(url)
         return response
     
+    def post_size(self):
+        """当状态为 size_none 时调用
+
+        根据文档，size_none 表示请求参数缺失，
+        这里只需等待服务器准备好，让循环继续重试即可
+        """
+        pass
+
     def post_actions(self, actions, duration, action_type):
         i = 0
         while i < 5:

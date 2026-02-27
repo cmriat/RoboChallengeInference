@@ -117,3 +117,5 @@ Thumbs.db
 
 .*
 docs/
+debug*
+*.png

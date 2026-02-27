@@ -71,7 +71,7 @@ class MockRCRobot(ABC):
         pass
 
     def filler(self):
-        for i in range(self.get_frame_number() - 1):
+        for _ in range(self.get_frame_number() - 1):
             start_time = time.time()
             self.fill()
             try:
@@ -159,6 +159,7 @@ class MockRCRobotAloha(MockRCRobot):
         self.frame_high = None
         self.filler_thread = Thread(target=self.filler, daemon=True)
         self.fill()
+        self.filler_thread.start()
 
     def fill(self):
         left_state = next(self.left_arm_states)
@@ -220,6 +221,7 @@ class MockRCRobotArx5(MockRCRobot):
         self.frame_high = None
         self.filler_thread = Thread(target=self.filler, daemon=True)
         self.fill()
+        self.filler_thread.start()
 
     def fill(self):
         state = next(self.states)
@@ -273,7 +275,7 @@ class MockRCRobotUr5(MockRCRobot):
         self.frame_high = None
         self.filler_thread = Thread(target=self.filler, daemon=True)
         self.fill()
-
+        self.filler_thread.start()
 
     def fill(self):
         state = next(self.states)
@@ -319,14 +321,14 @@ class MockRCRobotFranka(MockRCRobot):
         self.high_images = self.iter_mp4(f'{self.record_data_dir}/videos/side_realsense_rgb.mp4')
 
         self.joint = [0.0] * self.dof_num
-        self.gripper = 0.0
+        self.gripper = [0.0]
         self.pose = [0.0] * self.pos_num
         self.frame_left = None
         self.frame_right = None
         self.frame_high = None
         self.filler_thread = Thread(target=self.filler, daemon=True)
-        self.fill()  # 初始化第一帧
-        self.filler_thread.start()  # 启动后台播放
+        self.fill()
+        self.filler_thread.start()
 
     def fill(self):
         state = next(self.states)

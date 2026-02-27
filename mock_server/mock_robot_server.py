@@ -305,4 +305,5 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Robot Dashboard Arguments")
     parser.add_argument('-s', '--server_port', type=int, default=9098)
     args = parser.parse_args()
+
     dashboard = RobotDashboard(server_port=args.server_port)
